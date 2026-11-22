@@ -76,7 +76,7 @@
 | **iStoreOS / Passwall** | 网关记录 | iStoreOS 24.10 → 25.12、Passwall 升级、分流/DNS 调优、WAN 收口、Docker 与磁盘扩容的完整记录 | [目录](./istoreos) · [说明](./istoreos/README.md) · [阅读](./istoreos/Passwall优化记录-20261118.md) |
 | **OpenCode 终端手册** | 单文件 H5 | OpenCode 1.19.5 的日常动作、51 条默认快捷键、项目切换、Skill 加载、长任务与工具调用；原生 Linux 终端、离线可开 | [目录](./opencode) · [说明](./opencode/README.md) · [下载 H5](./opencode/opencode-1.19.5-linux-handbook.html) |
 | **Windows 新装优化** | 项目 + 工具 | **一个项目两层**：能跑的脚本（七阶段 17 个工具）+ 为什么这么改的判据（起点 / 决策 / 45 个调优值 / 13 项软件 / 参数 / 陷阱与判定标准），按游戏可回退优化（当前 CS2），对齐 **98 项验收** | [项目入口](./skills/windows-fresh-setup/README.md) · [游戏优化](./skills/windows-fresh-setup/games/README.md) |
-| **内网 NAS 稳定性记录** | 实践记录 | 把「NAS 不稳」定位到「睡眠唤醒后没有重连」的完整链条：事件时间对齐法、事件触发计划任务、映射的会话/提权隔离、先算链路天花板 | [阅读](./docs/windows-nas-smb-stability.md) |
+| **内网 NAS 稳定性记录** | 实践记录 | 两类故障的完整链条：①「NAS 不稳」= 睡眠唤醒后没有重连（时间对齐 / 事件触发任务 / 会话+提权隔离 / 链路天花板）；②「NAS 连不上」= DHCP 换址后 hosts 静态条目还指着旧 IP | [阅读](./docs/windows-nas-smb-stability.md) |
 | **Skill 自审方法论** | 方法 | 如何把「文档承诺」变成「可验证事实」：5 类真实缺陷、性能优化的等价性证明、环境缺陷与代码缺陷的区分 | [阅读](./docs/skill-self-audit.md) |
 | **DSH 插件配置** | 配置快照 | 这台机器 DeepSeek Harness profile 的插件清单与配置：3 个第三方 bundle（工具 / 主题 / 归档清理）+ 1 个因版本不兼容而禁用的官方插件；含只读核对与导出脚本 | [目录](./dsh-plugins) · [说明](./dsh-plugins/README.md) |
 
@@ -143,7 +143,7 @@
 | 文档 | 内容 |
 |---|---|
 | [Windows 新装优化](./skills/windows-fresh-setup/README.md) | 可执行层与原理层同一个项目：七阶段脚本 + 起点基线 / 做不做决策 / 45 个调优值的判据 / 13 项软件 / 参数速查 / 43 条陷阱 / 18 项判定标准，98 项验收一一对应 |
-| [内网 NAS 稳定性记录](./docs/windows-nas-smb-stability.md) | 「NAS 不稳」的真因是唤醒后没有重连：事件时间对齐法、事件触发计划任务、映射的会话/提权隔离、吞吐天花板换算、以及 3 项实测无收益已回滚的尝试 |
+| [内网 NAS 稳定性记录](./docs/windows-nas-smb-stability.md) | 两类故障：「NAS 不稳」的真因是唤醒后没有重连（时间对齐法、事件触发任务、映射的会话/提权隔离、吞吐天花板、3 项无收益已回滚）；「NAS 连不上」的真因是 hosts 写死旧 IP——判据是 `-DnsOnly` 看 DNS 真值、查 hosts、再扫同网段 445 |
 | [Skill 自审方法论](./docs/skill-self-audit.md) | 把文档承诺变成可验证事实：5 类缺陷（描述不符 / 预演不可信 / 退出码失真 / 判定矛盾 / 静默吞错）、性能等价性证明、环境 vs 代码缺陷 |
 | [screenshot-text-edit 参数速查](./skills/screenshot-text-edit/README.md) | CLI 脚本参数与调用示例 |
 
@@ -229,7 +229,7 @@ This repository collects reusable technical configurations, practical notes and 
 | **iStoreOS / Passwall** | Gateway notes | iStoreOS 24.10 → 25.12, Passwall upgrade, routing/DNS tuning, WAN exposure cleanup, Docker and disk-resize record | [Folder](./istoreos) · [Readme](./istoreos/README.md) · [Read](./istoreos/Passwall优化记录-20261118.md) |
 | **OpenCode terminal handbook** | Single-file H5 | Daily actions, 51 default keybinds, project switching, skills, long tasks and tool usage for OpenCode 1.19.5; built for native Linux terminals and offline use | [Folder](./opencode) · [Readme](./opencode/README.md) · [Download H5](./opencode/opencode-1.19.5-linux-handbook.html) |
 | **Windows fresh-install optimisation** | Project + tooling | **One project, two layers**: runnable scripts (7 phases, 17 tools) plus the reasoning behind every change (baseline, decisions, 45 tweaks with criteria, 13 apps, parameters, pitfalls and audit criteria), with revertable per-game tuning (CS2 for now) mapped to **98 acceptance checks** | [Entry](./skills/windows-fresh-setup/README.md) · [Games](./skills/windows-fresh-setup/games/README.md) |
-| **NAS stability notes** | Notes | Tracing "the NAS feels unstable" to "nothing remounts it after sleep": event-time correlation, an event-triggered remount task, session/elevation isolation of drive mappings, and calculating the link ceiling before optimizing | [Read](./docs/windows-nas-smb-stability.md) |
+| **NAS stability notes** | Notes | Two failure modes with full chains: (1) "the NAS feels unstable" = nothing remounts it after sleep (event-time correlation, event-triggered remount task, session/elevation isolation, link-ceiling math); (2) "cannot connect at all" = a stale hosts entry pinning the NAS old DHCP address | [Read](./docs/windows-nas-smb-stability.md) |
 | **Skill self-audit method** | Method | Turning documented promises into verifiable facts: five defect classes, proving an optimization is coverage-equivalent, and telling an environment quirk apart from a code bug | [Read](./docs/skill-self-audit.md) |
 | **DSH plugin setup** | Config snapshot | Plugin list and profile config of the DeepSeek Harness profile on this machine: three third-party bundles (tools, theme, archive purge) plus one official plugin disabled by a version gate; with read-only drift check and export scripts | [Folder](./dsh-plugins) · [Readme](./dsh-plugins/README.md) |
 
@@ -294,7 +294,7 @@ The public edition excludes local private exceptions; never overwrite your perso
 | Document | Content |
 |---|---|
 | [Windows fresh-install optimisation](./skills/windows-fresh-setup/README.md) | Executable and explanatory layers in one project: 7-phase scripts plus baseline, do/don't decisions, 45 tweaks with criteria, 13 apps, parameters, 43 pitfalls and 18 audit criteria tied to 98 acceptance checks |
-| [NAS stability notes](./docs/windows-nas-smb-stability.md) | "Unstable NAS" traced to a missing remount trigger after sleep: event-time correlation, an event-triggered scheduled task, mapping isolation by session/elevation, link-ceiling math, and three attempts that measured no benefit and were rolled back |
+| [NAS stability notes](./docs/windows-nas-smb-stability.md) | Two failure modes: "unstable NAS" was a missing remount trigger after sleep (event-time correlation, event-triggered task, mapping isolation by session/elevation, link-ceiling math, three rolled-back attempts); "cannot connect" was a hosts entry pinning an old DHCP address — diagnose with `-DnsOnly`, the hosts file, then a 445 sweep of the subnet |
 | [Skill self-audit method](./docs/skill-self-audit.md) | Verifying a skill's own claims: five defect classes, coverage-equivalence proof for performance work, and separating machine policy from code defects |
 
 **The skill is the executable method; the docs explain why and what went wrong.**

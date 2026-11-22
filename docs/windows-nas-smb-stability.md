@@ -1,6 +1,7 @@
 # 内网 NAS 连接：稳定性排查与优化记录
 
 > 一条「感觉 NAS 不稳」的报障，最后定位到的**不是网络问题，而是睡眠唤醒后没人重连**。
+> 第二类故障是「地址变了、名字还指着旧地址」，见 [§11](#11-第二类故障地址变了名字还指着旧地址)。
 > 本文记录诊断链条、可复用的判定方法，以及三件**做完才发现没收益、已回滚**的事。
 >
 > 全文脱敏：NAS 型号/主机名/内网地址/账号一律用 `<占位符>`，不出现真实值。
@@ -9,6 +10,7 @@
 
 | 你的症状 | 看这里 |
 |---|---|
+| 共享突然连不上、`ping` 主机名不回包 | [§11 地址变了](#11-第二类故障地址变了名字还指着旧地址) |
 | NAS 时快时慢、大文件拷贝掉线 | [§6 先算天花板](#6-先算天花板再谈优化) |
 | 睡一觉起来 NAS 盘符没了 | [§3 真因](#3-真因不是网络而是没有重连触发者) · [§4 解法](#4-解法用事件触发的计划任务重连) |
 | 提权窗口里看不到 Z: 盘，以为映射坏了 | [§5 映射的会话与提权隔离](#5-映射按登录会话-提权级别隔离) |
@@ -92,7 +94,7 @@ Get-WinEvent -FilterHashtable @{
 |---|---|---|
 | 唤醒后盘符还在吗 | `Test-Path 'Z:\'` → `False`，`Get-SmbMapping` → 空 | 确实丢了 |
 | 持久映射记录 | `HKCU\Network\Z:` 存在 | 不是"没记住" |
-| 凭据 | `cmdkey /list` 里 IP 与主机名两条都在 | 不是"没凭据" |
+| 凭据 | `cmdkey /list` 里 IP 与主机名两条都在 | 不是"没凭据"；但按 **IP** 存的那条会随 DHCP 换址失效（见 §11） |
 | 手动重连 | **1 秒成功** | 不是权限/凭据/网络问题 |
 | **重连触发者** | **无** —— 启动脚本只在**登录时**跑一次 | ← 根因 |
 
@@ -255,6 +257,8 @@ wevtutil set-log "Microsoft-Windows-TaskScheduler/Operational" /e:true
 | 累计丢包/错误 | 不看 | **必须为 0**；非 0 才需要查线/驱动/交换机 |
 | 映射是否存在 | 在**提权**窗口里 `Test-Path` | 在**非提权**上下文验证（explorer 也在这侧） |
 | 唤醒后映射 | 唤醒立即检查 | 等触发器延迟（本方案 15 秒 + 脚本内等待）后再判 |
+| "名字能解析" | 解析出 IP 就认为网络没问题 | 该 IP **能否回包**、445 是否可连 |
+| 名字指向的地址 | 只看 `Resolve-DnsName` | 加 `-DnsOnly` 看 DNS 真值，再查 hosts |
 | 计划任务成败 | 看历史"成功" | 看 `LastTaskResult`（`0x0` 才是成功） |
 | 吞吐 | 凭感觉"慢" | **先算链路理论上限**，再看实测占多少 |
 | 备份/回滚 | 改过就算回滚 | **回读配置与备份逐项比对** |
@@ -280,6 +284,11 @@ Get-SmbMapping
 Get-SmbConnection | Select-Object ServerName, ShareName, Dialect, Signed, Encrypted
 Get-SmbClientConfiguration | Select-Object EnableMultichannel, EnableLargeMtu
 
+# 2b) 排查"连不上"先看三处：名字真值 / hosts 钉子 / 凭据类型
+Resolve-DnsName <主机名> -Type A -DnsOnly
+Select-String -Path "$env:WINDIR\System32\drivers\etc\hosts" -Pattern '<主机名>'
+cmdkey /list | Select-String '<主机名>|<旧 IP>'
+
 # 3) 睡眠/唤醒与断链的时间对齐
 Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-Kernel-Power'; Id=42,107} -MaxEvents 20 |
   Select-Object TimeCreated, Id
@@ -297,7 +306,85 @@ Get-Content "$env:TEMP\<日志名>.log" -Tail 20
 
 ---
 
-## 11. 脱敏声明
+## 11. 第二类故障：地址变了，名字还指着旧地址
+
+> 与前半篇不同：那一次是「连得上、只是唤醒后没挂回来」，这一次是**连接根本没建立**。
+
+### 症状与错误方向
+
+| 观察 | 容易得出的结论 | 实际情况 |
+|---|---|---|
+| 资源管理器报"找不到网络路径" | NAS 关机 / 共享被删 | 目标 IP 上没有主机应答 |
+| `ping <主机名>` 能显示出一个 IP | 认为名字解析没问题 | 那是**旧地址**，不回包 |
+| TCP 445 超时 | 认为 SMB 服务或防火墙有问题 | 链路层就到不了对端 |
+
+关键区别：**"能解析出地址"不等于"地址是活的"**。名字解析成功只证明有一条记录，不证明这条记录仍然指向 NAS。
+
+### 真因：hosts 里的静态条目
+
+早前为了"解析不稳"在 hosts 里写死过一条（注释都还在）：
+
+```
+<旧 IP>   <主机名> <主机名>.local
+```
+
+NAS 经 DHCP 换了地址之后，路由器的 DNS 已经更新，但 **hosts 的优先级高于 DNS**，
+于是每次连接都被送到旧地址——现象就是"名字能解析、但 ping 不通、445 也不通"。
+
+### 判据：三步把"假解析"拆开
+
+```powershell
+# 1) DNS 的真值（-DnsOnly 绕开 hosts）
+Resolve-DnsName <主机名> -Type A -DnsOnly
+
+# 2) hosts 里有没有钉子
+Select-String -Path "$env:WINDIR\System32\drivers\etc\hosts" -Pattern '<主机名>'
+
+# 3) 对端是否真的在这个地址上
+Test-NetConnection <主机名> -Port 445
+```
+
+如果 DNS 给的是 A、hosts 给的是 B，而 B 不回包 → 就是本条。
+
+### 找 NAS 的真身
+
+不知道新地址时，扫同网段 445 最快（并发、短超时）：
+
+```powershell
+$jobs = 1..254 | ForEach-Object {
+    $ip = "192.168.50.$_"
+    [pscustomobject]@{ IP = $ip; Task = ([System.Net.Sockets.TcpClient]::new()).ConnectAsync($ip, 445) }
+}
+Start-Sleep -Milliseconds 1200
+$jobs | Where-Object { try { $_.Task.Wait(500) -and $_.Task.Result } catch { $false } } | ForEach-Object IP
+```
+
+再用 `Get-NetNeighbor -IPAddress <候选>` 或 `arp -a` 对照 MAC，确认是不是 NAS。
+
+### 修法
+
+1. 备份后**删掉 hosts 条目**（不要改成新 IP——那只是把定时炸弹往后挪）；
+2. `ipconfig /flushdns`；
+3. 删掉按旧 IP 存的凭据 `cmdkey /delete:<旧 IP>`，保留按**主机名**存的那条；
+4. 按名字复验：`net view \<主机名>` 能列出共享、`Get-ChildItem \<主机名>\<共享>` 能读到内容。
+
+长期方案二选一：路由器给 NAS 做 **DHCP 静态绑定**，或**完全依赖 DNS**（推荐，换址能自愈）。
+
+### 判据表
+
+| 检查对象 | ❌ 会误判的写法 | ✅ 正确判据 |
+|---|---|---|
+| 能否连上 | 名字解析出 IP 就认为正常 | 该 IP **回包**且 445 可连，两者都成立 |
+| 名字的真实地址 | 只看 `Resolve-DnsName` 的结果 | 加 `-DnsOnly` 看 DNS 真值，再查 hosts 覆盖 |
+| 共享不可达 | 直接猜"NAS 关机/共享被删" | 先扫同网段 445，确认 NAS 是否换了地址 |
+| 凭据是否可用 | 有 `cmdkey` 记录就认为认证没问题 | 看记录是**按 IP 还是按主机名**，IP 型会随换址失效 |
+
+> **教训**：不要用 hosts 去"修"解析不稳——在 DHCP 网络里它是定时炸弹；
+> 按 IP 存的凭据同理。名字与地址之间只应保留一条会自愈的路径（DNS 或静态租约）。
+
+---
+
+## 12. 脱敏声明
 
 本文件不含：真实主机名、用户名、内网 IP、NAS 型号与地址、共享名、路由器 SSID、
 凭据或令牌。所有具体值以 `<占位符>` 表示；网卡型号与事件 ID 属通用技术信息，予以保留。
