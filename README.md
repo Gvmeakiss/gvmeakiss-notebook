@@ -78,7 +78,7 @@
 | **Windows 新装优化** | 项目 + 工具 | **一个项目两层**：能跑的脚本（七阶段 17 个工具）+ 为什么这么改的判据（起点 / 决策 / 45 个调优值 / 13 项软件 / 参数 / 陷阱与判定标准），按游戏可回退优化（当前 CS2），对齐 **98 项验收** | [项目入口](./skills/windows-fresh-setup/README.md) · [游戏优化](./skills/windows-fresh-setup/games/README.md) |
 | **内网 NAS 稳定性记录** | 实践记录 | 两类故障的完整链条：①「NAS 不稳」= 睡眠唤醒后没有重连（时间对齐 / 事件触发任务 / 会话+提权隔离 / 链路天花板）；②「NAS 连不上」= DHCP 换址后 hosts 静态条目还指着旧 IP | [阅读](./docs/windows-nas-smb-stability.md) |
 | **Skill 自审方法论** | 方法 | 如何把「文档承诺」变成「可验证事实」：5 类真实缺陷、性能优化的等价性证明、环境缺陷与代码缺陷的区分 | [阅读](./docs/skill-self-audit.md) |
-| **DSH 插件配置** | 配置快照 | 这台机器 DeepSeek Harness profile 的插件清单与配置：3 个第三方 bundle（工具 / 主题 / 归档清理）+ 1 个因版本不兼容而禁用的官方插件；含只读核对与导出脚本 | [目录](./dsh-plugins) · [说明](./dsh-plugins/README.md) |
+| **DSH 整机配置** | 配置快照 | 这台机器 DeepSeek Harness 的全部配置：模型与思考强度、权限预设、界面与主题、14 个 bundle 的加载顺序、插件版本；`apply.ps1` 一条命令恢复（备份 → 写入 → pnpm install → 校验），`check.ps1` 只读查漂移。不含凭据、会话与 node_modules | [目录](./dsh-config) · [说明](./dsh-config/README.md) |
 
 
 #### AI Skills
@@ -231,7 +231,7 @@ This repository collects reusable technical configurations, practical notes and 
 | **Windows fresh-install optimisation** | Project + tooling | **One project, two layers**: runnable scripts (7 phases, 17 tools) plus the reasoning behind every change (baseline, decisions, 45 tweaks with criteria, 13 apps, parameters, pitfalls and audit criteria), with revertable per-game tuning (CS2 for now) mapped to **98 acceptance checks** | [Entry](./skills/windows-fresh-setup/README.md) · [Games](./skills/windows-fresh-setup/games/README.md) |
 | **NAS stability notes** | Notes | Two failure modes with full chains: (1) "the NAS feels unstable" = nothing remounts it after sleep (event-time correlation, event-triggered remount task, session/elevation isolation, link-ceiling math); (2) "cannot connect at all" = a stale hosts entry pinning the NAS old DHCP address | [Read](./docs/windows-nas-smb-stability.md) |
 | **Skill self-audit method** | Method | Turning documented promises into verifiable facts: five defect classes, proving an optimization is coverage-equivalent, and telling an environment quirk apart from a code bug | [Read](./docs/skill-self-audit.md) |
-| **DSH plugin setup** | Config snapshot | Plugin list and profile config of the DeepSeek Harness profile on this machine: three third-party bundles (tools, theme, archive purge) plus one official plugin disabled by a version gate; with read-only drift check and export scripts | [Folder](./dsh-plugins) · [Readme](./dsh-plugins/README.md) |
+| **DSH configuration** | Config snapshot | The whole DeepSeek Harness configuration of this machine: model and reasoning effort, permission presets, UI and theme, load order of 14 bundles, plugin versions; `apply.ps1` restores it in one command (backup, write, pnpm install, verify) and `check.ps1` reports drift. No credentials, sessions or node_modules | [Folder](./dsh-config) · [Readme](./dsh-config/README.md) |
 
 #### AI skills
 

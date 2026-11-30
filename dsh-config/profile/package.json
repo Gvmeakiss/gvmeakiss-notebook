@@ -2,9 +2,8 @@
   "name": "dsh-profile-desktop",
   "private": true,
   "dependencies": {
-    "@deepseek-ai/dsh-subagent-codex": "0.2.1-rc.3",
     "dsh-claude-style": "0.13.3",
-    "dsh-ops": "^0.5.4",
+    "dsh-ops": "0.5.5",
     "dsh-purge-archived": "^1.0.1"
   },
   "dsh": {
@@ -16,9 +15,14 @@
         "@deepseek-ai/dsh-experimental-session-titles-bundle",
         "@deepseek-ai/dsh-experimental-plugin-market-bundle",
         "dsh-purge-archived",
-        "dsh-ops",
         "@deepseek-ai/dsh-experimental-auto-review",
-        "dsh-claude-style"
+        "dsh-claude-style",
+        "@deepseek-ai/dsh-experimental-forge-bundle",
+        "@deepseek-ai/dsh-personalized-recommendations",
+        "@deepseek-ai/dsh-experimental-agent-team-profile",
+        "@deepseek-ai/dsh-experimental-cot-translation-bundle",
+        "@deepseek-ai/dsh-experimental-voice-input-bundle",
+        "dsh-ops"
       ]
     }
   }
