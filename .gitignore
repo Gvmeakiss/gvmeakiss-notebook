@@ -45,6 +45,8 @@ npm-debug.log*
 *.csv
 *.tsv
 *.pdf
+# 2026 新员工培训专题 H5 的脱敏演示 PDF，不含客户/业务数据
+!internal-audit-reform/交付成果/稽核问题整改专题H5_2026/audit-rectification-report.pdf
 *.zip
 *.pkl
 *.db
